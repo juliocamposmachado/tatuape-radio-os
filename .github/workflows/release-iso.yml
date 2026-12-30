@@ -1,0 +1,71 @@
+name: Release ISO
+
+# Constrói a ISO a partir do código deste repositório, prova o boot em
+# QEMU isolado e publica os arquivos como Release. A ISO tem ~1 GB e não
+# cabe no Git; por isso ela nasce aqui, no próprio GitHub.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag da release"
+        required: true
+        default: "v0.1"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-iso
+  cancel-in-progress: false
+
+jobs:
+  build-test-release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps:
+      - name: Baixar o código
+        uses: actions/checkout@v4
+
+      - name: Liberar espaço em disco
+        run: |
+          df -h /
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc \
+            /usr/local/share/boost "$AGENT_TOOLSDIRECTORY" || true
+          df -h /
+
+      - name: Construir a ISO
+        run: |
+          sudo env \
+            TATUAPE_BUILD_DIR="$RUNNER_TEMP/tatuape-build" \
+            TATUAPE_OUT_DIR="$GITHUB_WORKSPACE/dist" \
+            ./build-iso.sh
+          sudo chown -R "$USER" dist
+          ls -lh dist
+          (cd dist && sha256sum -c ./*.iso.sha256)
+
+      - name: Provar boot, painel e stream em QEMU isolado
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends \
+            qemu-system-x86 python3-pil curl
+          ./test-iso-qemu.sh
+          ls -lh dist
+
+      - name: Publicar a Release com a ISO
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          title="Tatuapé Radio OS 0.1 — protótipo ISO live"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/* --clobber
+            gh release edit "$TAG" --title "$title" \
+              --notes-file docs/RELEASE-v0.1.md --prerelease
+          else
+            gh release create "$TAG" dist/* \
+              --target "$GITHUB_SHA" \
+              --title "$title" \
+              --notes-file docs/RELEASE-v0.1.md \
+              --prerelease
+          fi
+          gh release view "$TAG"
