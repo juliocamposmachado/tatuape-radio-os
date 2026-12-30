@@ -27,16 +27,23 @@ need_tools=0
 for c in mksquashfs xorriso grub-mkrescue mkfs.vfat mcopy debootstrap; do
   command -v "$c" >/dev/null 2>&1 || need_tools=1
 done
+# a arte do passo 5/7 é gerada no host com PIL + fonte DejaVu; sem eles o
+# build quebra no meio (foi o que derrubou o run 52684882343 no GitHub)
+python3 -c 'from PIL import Image' >/dev/null 2>&1 || need_tools=1
+[ -f /usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf ] || need_tools=1
+[ -f /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf ] || need_tools=1
 if [ "$need_tools" = 1 ]; then
   export DEBIAN_FRONTEND=noninteractive
   # listas do host já existem; update completo aqui só atrasa (fontes extras)
   apt-get install -y -qq --no-install-recommends \
     -o Acquire::http::Timeout=20 -o Acquire::https::Timeout=20 -o Acquire::Retries=3 \
     squashfs-tools xorriso grub-pc-bin grub-efi-amd64-bin grub-common \
-    mtools dosfstools debootstrap ca-certificates >/dev/null \
+    mtools dosfstools debootstrap ca-certificates \
+    python3-pil fonts-dejavu-core >/dev/null \
   || { apt-get update -qq && apt-get install -y -qq --no-install-recommends \
     squashfs-tools xorriso grub-pc-bin grub-efi-amd64-bin grub-common \
-    mtools dosfstools debootstrap ca-certificates >/dev/null; }
+    mtools dosfstools debootstrap ca-certificates \
+    python3-pil fonts-dejavu-core >/dev/null; }
 fi
 for c in mksquashfs xorriso grub-mkrescue debootstrap; do command -v "$c"; done
 
