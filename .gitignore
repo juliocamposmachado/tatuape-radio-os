@@ -1,0 +1,8 @@
+# Build e saídas locais — a ISO não vai para o Git
+/build/
+/dist/
+*.iso
+*.iso.sha256
+*.log
+*.ppm
+__pycache__/

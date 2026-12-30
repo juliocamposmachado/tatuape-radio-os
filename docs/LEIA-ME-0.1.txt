@@ -1,0 +1,39 @@
+TATUAPÉ RADIO OS 0.1 — PROTÓTIPO DE TESTE (live, amd64)
+Rádio Tatuapé FM · Like Look Solutions
+
+O QUE É
+Linux próprio de transmissão baseado em Debian mínimo. Esta ISO é LIVE:
+roda de pendrive ou VM e NÃO instala nem apaga nada do disco.
+
+AO LIGAR
+1. Login automático do usuário "radio" (senha do protótipo: tatuape).
+2. Mixxx abre sozinho na tela, com a biblioteca na grade e a saída de
+   som apontada para a primeira placa real. Sem placa de som na VM, ele
+   avisa "Sem Dispositivos de Saída": clique em Continuar.
+3. Icecast + Liquidsoap já sobem transmitindo a grade de teste:
+   http://127.0.0.1:8000/tatuape.mp3  (e /estudio.mp3, mesmo stream)
+4. Painel de estado: http://127.0.0.1:8080/
+
+MIXXX AO VIVO (quando quiser assumir o ar)
+Preferências -> Live Broadcasting:
+  Tipo: Icecast 2 | Host: 127.0.0.1 | Porta: 8001
+  Mount: /mixxx   | Login: source | Senha: tatuape-live
+Ao conectar, o Liquidsoap troca a grade pelo Mixxx. Ao desconectar,
+a grade volta sozinha. Nunca silêncio.
+
+MODOS NO MENU DE BOOT
+- Estúdio: desktop + Mixxx + streaming.
+- Servidor: sem tela, só streaming (multi-user).
+- Recuperação: alvo de resgate do systemd.
+
+SENHAS DO PROTÓTIPO (trocar antes de qualquer uso real)
+  radio/tatuape · Icecast source: tatuape-source
+  Icecast admin: admin/tatuape-admin · Mixxx ao vivo: tatuape-live
+
+LIMITES HONESTOS DA v0.1
+- Sem instalador em disco e sem persistência (sessão na memória).
+- Boot UEFI sem Secure Boot assinado: em máquina real pode ser preciso
+  desligar o Secure Boot só para o teste. Assinatura entra na v0.2.
+- Grade com faixas de teste geradas, sem músicas da rádio.
+- Sem Tailscale/Funnel, Jukebox Pix e Musinho nesta versão.
+- SSH ligado com senha de protótipo, só para teste em rede local/VM.
